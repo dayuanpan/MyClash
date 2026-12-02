@@ -50,20 +50,30 @@ const ruleOptionsEnable = {
   极简国内外分流模式: false, // 是否启用极简国内外分流模式
   生成地区自动选择组: true, // 是否生成地区自动选择策略组
   隐藏地区手动选择组: false, // 是否隐藏地区手动选择策略组
-  生成高低倍率组: true, // 是否生成低倍率/高倍率策略组
-  生成家宽节点组: true, // 是否生成家宽（住宅/原生 IP）节点策略组
+  生成高低倍率组: false, // 是否生成低倍率/高倍率策略组
+  生成家宽节点组: false, // 是否生成家宽（住宅/原生 IP）节点策略组
   分流组添加所有节点: false, // 是否为分流策略组添加所有节点
   过滤低倍率节点: false, // 是否过滤低倍率节点
   过滤高倍率节点: false, // 是否过滤高倍率节点
   过滤非地区节点: true, // 是否过滤非地区节点
   屏蔽代理QUIC流量: false, // 是否屏蔽非国内目标的 QUIC 流量
-  代理IPV4优先: false, // 是否将订阅节点统一为 IPv4 优先（与“代理IPV6优先”同时开启时不生效）
+  代理IPV4优先: true, // 是否将订阅节点统一为 IPv4 优先（与“代理IPV6优先”同时开启时不生效）
   代理IPV6优先: false, // 是否将订阅节点统一为 IPv6 优先（与“代理IPV4优先”同时开启时不生效）
   链式代理: false, // 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
 };
 
 // 定义前置规则
 const prefixRules = [
+  // 新增tailscale规则
+  //'DOMAIN-SUFFIX,tailscale.com,直连',
+  //'DOMAIN-SUFFIX,tailscale.io,直连',
+  //'DOMAIN-SUFFIX,ipn.dev,直连',
+  'IP-CIDR,100.64.0.0/10,家庭局域网,no-resolve',
+  'IP-CIDR6,fd7a:115c:a1e0::/48,家庭局域网,no-resolve',
+  'DOMAIN-SUFFIX,ts.net,家庭局域网',
+  'DOMAIN-SUFFIX,zjj-cloud.cn,家庭局域网',
+  'IP-CIDR,192.168.20.0/24,家庭局域网,no-resolve',
+  'IP-CIDR,192.168.40.0/24,家庭局域网,no-resolve',
   // 私有网络直连
   'RULE-SET,private,DIRECT',
   'RULE-SET,private_ip,DIRECT,no-resolve',
@@ -79,6 +89,12 @@ const prefixRules = [
   'DOMAIN,fsend.cn,直连',
   'DOMAIN,international-gfe.download.nvidia.com,直连',
   'DOMAIN-SUFFIX,ctaiot.com,直连',
+
+  //运营商手机组件上报app信息拦截
+  'DOMAIN,dm.wo.com.cn,REJECT',
+  'DOMAIN,fxltsbl.com,REJECT',
+  'DOMAIN,zzhc.vnet.cn,REJECT',
+  'DOMAIN,typdm.tydevice.com,REJECT',
 ];
 
 // 此处添加自定义节点，填入下方[]内（可选，留空则不生成“自建节点”策略组）
@@ -141,6 +157,21 @@ const directProxies = [
     name: '🇨🇳 直连 | 仅IPv6',
     type: 'direct',
     'ip-version': 'ipv6',
+  },
+];
+
+//新增tailscale节点
+const tailscaleProxies = [
+  {
+    name: "🛰️ Tailnet",
+    type: "tailscale",
+    hostname: "flclash-vivo",
+    // "auth-key": "tskey-auth-xxxx",
+    "state-dir": "./tailscale-flclash",
+    ephemeral: false,
+    udp: true,
+    "accept-routes": true,
+    "ip-version": "ipv4-prefer"
   },
 ];
 
@@ -364,6 +395,15 @@ const loadBalanceBaseOption = {
   'exclude-type': 'DIRECT',
   icon: `${iconBaseUrl}RoundRobin.svg`,
   hidden: true,
+};
+
+// 增加tailscale策略组
+const tailscaleGroup = {
+  ...selectBaseOption,
+  name: '家庭局域网',
+  type: 'select',
+  proxies: [...tailscaleProxies.map((p) => p.name), '直连'],
+  icon: 'https://fastly.jsdelivr.net/gh/dayuanpan/MyClash@dev/Icons/svg/tailscale.svg',
 };
 
 // 定义基础策略组
@@ -1562,9 +1602,9 @@ const commonDnsRegex = new RegExp(
 
 // 国内外 DNS 定义
 const chinaDNS = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT'];
-const foreignDNS = ['1.1.1.1#默认代理', 'https://dns.google/dns-query#默认代理'];
-const defaultDNS = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT'];
-const proxyServerDNS = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
+const foreignDNS = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];
+const defaultDNS = ['119.29.29.29#DIRECT', 'https://223.5.5.5/dns-query#DIRECT'];
+const proxyServerDNS = ['tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 
 /**
  * hosts 匹配优先级：精确 > +. > . > *（同级按出现顺序）
@@ -2006,6 +2046,7 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
       'rule-set:private',
       'rule-set:fakeip_filter',
       'rule-set:cn',
+      '+.zjj-cloud.cn', //增加tailscale的域名解析过滤
       ...(minimalModeEnabled ? [] : ruleOptionsEnable['FCM'] ? ['rule-set:googlefcm'] : []),
       ...proxyFakeIpFilter,
     ],
@@ -2124,10 +2165,11 @@ function main(config) {
     'auto-detect-interface': true,
     'dns-hijack': ['any:53', 'tcp://any:53'],
   };
-
-  newConfig['proxies'] = [...mappedProxies, ...customProxies, ...directProxies];
+  //总节点池加入tailscale,tailscaleGroup置顶策略组
+  newConfig['proxies'] = [...mappedProxies, ...customProxies, ...directProxies, ...tailscaleProxies];
   newConfig['proxy-groups'] = [
     globalGroup,
+    tailscaleGroup,
     ...functionalGroups,
     ...(customGroup ? [customGroup] : []),
     ...(chainGroup ? [chainGroup] : []),
