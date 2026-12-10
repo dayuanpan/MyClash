@@ -74,6 +74,12 @@ const ruleOptionsEnable = {
 
 // 定义前置规则
 const prefixRules = [
+  // 运营商手机组件上报app信息拦截
+  'DOMAIN,dm.wo.com.cn,REJECT',
+  'DOMAIN,fxltsbl.com,REJECT',
+  'DOMAIN,zzhc.vnet.cn,REJECT',
+  'DOMAIN,typdm.tydevice.com,REJECT',
+  
   // 私有网络直连
   'RULE-SET,private,DIRECT',
   'RULE-SET,private_ip,DIRECT,no-resolve',
