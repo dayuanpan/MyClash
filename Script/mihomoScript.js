@@ -83,6 +83,13 @@ const prefixRules = [
   'DOMAIN-SUFFIX,zjj-cloud.cn,家庭局域网',
   'IP-CIDR,192.168.20.0/24,家庭局域网,no-resolve',
   'IP-CIDR,192.168.40.0/24,家庭局域网,no-resolve',
+
+  // 运营商手机组件上报app信息拦截
+  'DOMAIN,dm.wo.com.cn,REJECT',
+  'DOMAIN,fxltsbl.com,REJECT',
+  'DOMAIN,zzhc.vnet.cn,REJECT',
+  'DOMAIN,typdm.tydevice.com,REJECT',
+  
   // 私有网络直连
   'RULE-SET,private,DIRECT',
   'RULE-SET,private_ip,DIRECT,no-resolve',
@@ -98,12 +105,6 @@ const prefixRules = [
   'DOMAIN,fsend.cn,直连',
   'DOMAIN,international-gfe.download.nvidia.com,直连',
   'DOMAIN-SUFFIX,ctaiot.com,直连',
-
-  //运营商手机组件上报app信息拦截
-  'DOMAIN,dm.wo.com.cn,REJECT',
-  'DOMAIN,fxltsbl.com,REJECT',
-  'DOMAIN,zzhc.vnet.cn,REJECT',
-  'DOMAIN,typdm.tydevice.com,REJECT',
 ];
 
 // 此处添加自定义节点，填入下方[]内（可选，留空则不生成“自建节点”策略组）
