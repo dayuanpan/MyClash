@@ -74,6 +74,9 @@ const prefixRules = [
   'DOMAIN,fxltsbl.com,REJECT',
   'DOMAIN,zzhc.vnet.cn,REJECT',
   'DOMAIN,typdm.tydevice.com,REJECT',
+
+  // 个人域名
+  'DOMAIN-SUFFIX,zjj-cloud.cn,直连',
   
   // 私有网络直连
   'RULE-SET,private,DIRECT',
