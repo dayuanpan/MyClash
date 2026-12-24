@@ -1699,10 +1699,10 @@ const commonDnsKeywords = [
 ];
 
 // 国内外 DNS 定义
-const chinaDNS = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT'];
-const foreignDNS = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];
-const defaultDNS = ['119.29.29.29#DIRECT', 'https://223.5.5.5/dns-query#DIRECT'];
-const proxyServerDNS = ['tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
+const chinaDns = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT'];
+const foreignDns = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];
+const defaultDns = ['119.29.29.29#DIRECT', 'https://223.5.5.5/dns-query#DIRECT'];
+const proxyServerDns = ['tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 
 /**
  * 构建分流组域名规则集的 DNS 策略：将 foreignDns 的代理后缀替换为对应分流组，
