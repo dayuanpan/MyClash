@@ -66,13 +66,30 @@ const ruleOptionsEnable = {
   过滤高倍率节点: false, // 是否过滤高倍率节点
   过滤非地区节点: true, // 是否过滤非地区的信息节点（命中排除正则的节点）
   屏蔽代理QUIC流量: false, // 是否屏蔽非国内目标的 QUIC 流量
-  代理IPV4优先: false, // 是否将订阅节点统一为 IPv4 优先（与“代理IPV6优先”同时开启时不生效）
+  代理IPV4优先: true, // 是否将订阅节点统一为 IPv4 优先（与“代理IPV6优先”同时开启时不生效）
   代理IPV6优先: false, // 是否将订阅节点统一为 IPv6 优先（与“代理IPV4优先”同时开启时不生效）
   链式代理: false, // 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
 };
 
 // 定义前置规则
 const prefixRules = [
+  // 新增tailscale规则
+  //'DOMAIN-SUFFIX,tailscale.com,直连',
+  //'DOMAIN-SUFFIX,tailscale.io,直连',
+  //'DOMAIN-SUFFIX,ipn.dev,直连',
+  'IP-CIDR,100.64.0.0/10,家庭局域网,no-resolve',
+  'IP-CIDR6,fd7a:115c:a1e0::/48,家庭局域网,no-resolve',
+  'DOMAIN-SUFFIX,ts.net,家庭局域网',
+  'DOMAIN-SUFFIX,zjj-cloud.cn,家庭局域网',
+  'IP-CIDR,192.168.20.0/24,家庭局域网,no-resolve',
+  'IP-CIDR,192.168.40.0/24,家庭局域网,no-resolve',
+
+  // 运营商手机组件上报app信息拦截
+  'DOMAIN,dm.wo.com.cn,REJECT',
+  'DOMAIN,fxltsbl.com,REJECT',
+  'DOMAIN,zzhc.vnet.cn,REJECT',
+  'DOMAIN,typdm.tydevice.com,REJECT',
+  
   // 私有网络直连
   'RULE-SET,private,DIRECT',
   'RULE-SET,private_ip,DIRECT,no-resolve',
@@ -147,6 +164,21 @@ const directProxies = [
     name: '🇨🇳 直连 | 仅IPv6',
     type: 'direct',
     'ip-version': 'ipv6',
+  },
+];
+
+//新增tailscale节点
+const tailscaleProxies = [
+  {
+    name: "🛰️ Tailnet",
+    type: "tailscale",
+    hostname: "flclash-vivo",
+    // "auth-key": "tskey-auth-xxxx",
+    "state-dir": "./tailscale-flclash",
+    ephemeral: false,
+    udp: true,
+    "accept-routes": true,
+    "ip-version": "ipv4-prefer"
   },
 ];
 
@@ -357,6 +389,27 @@ const urlTestBaseOption = {
   'exclude-type': 'direct',
   icon: `${iconBaseUrl}Auto.svg`,
   hidden: true,
+};
+
+// load-balance策略组通用配置
+const loadBalanceBaseOption = {
+  ...groupBaseOption,
+  type: 'load-balance',
+  interval: 600,
+  lazy: true,
+  strategy: 'sticky-sessions',
+  'exclude-type': 'DIRECT',
+  icon: `${iconBaseUrl}RoundRobin.svg`,
+  hidden: true,
+};
+
+// 增加tailscale策略组
+const tailscaleGroup = {
+  ...selectBaseOption,
+  name: '家庭局域网',
+  type: 'select',
+  proxies: [...tailscaleProxies.map((p) => p.name), '直连'],
+  icon: 'https://fastly.jsdelivr.net/gh/dayuanpan/MyClash@dev/Icons/svg/tailscale.svg',
 };
 
 // 定义基础策略组
@@ -1652,9 +1705,9 @@ const commonDnsKeywords = [
 
 // 国内外 DNS 定义
 const chinaDns = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT'];
-const foreignDns = ['1.1.1.1#默认代理', 'https://dns.google/dns-query#默认代理'];
-const defaultDns = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT'];
-const proxyServerDns = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
+const foreignDns = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];
+const defaultDns = ['119.29.29.29#DIRECT', 'https://223.5.5.5/dns-query#DIRECT'];
+const proxyServerDns = ['tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 
 /**
  * 构建分流组域名规则集的 DNS 策略：将 foreignDns 的代理后缀替换为对应分流组，
@@ -2333,6 +2386,7 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
       'rule-set:private',
       'rule-set:fakeip_filter',
       'rule-set:cn',
+      '+.zjj-cloud.cn', //增加tailscale的域名解析过滤
       ...(minimalModeEnabled ? [] : ruleOptionsEnable['FCM'] ? ['rule-set:googlefcm'] : []),
       ...proxyFakeIpFilter,
     ],
@@ -2449,10 +2503,11 @@ function main(config) {
     'congestion-controller': 'bbr3',
     'dns-hijack': ['any:53', 'tcp://any:53'],
   };
-
-  newConfig['proxies'] = [...mappedProxies, ...customProxies, ...directProxies];
+  //总节点池加入tailscale,tailscaleGroup置顶策略组
+  newConfig['proxies'] = [...mappedProxies, ...customProxies, ...directProxies, ...tailscaleProxies];
   newConfig['proxy-groups'] = [
     globalGroup,
+    tailscaleGroup,
     ...functionalGroups,
     ...(customNodeGroup ? [customNodeGroup] : []),
     ...(chainGroup ? [chainGroup] : []),

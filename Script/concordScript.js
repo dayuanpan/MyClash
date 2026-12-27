@@ -62,13 +62,22 @@ const ruleOptionsEnable = {
   过滤高倍率节点: false, // 是否过滤高倍率节点
   过滤非地区节点: true, // 是否过滤非地区的信息节点（命中排除正则的节点）
   屏蔽代理QUIC流量: false, // 是否屏蔽非国内目标的 QUIC 流量
-  代理IPV4优先: false, // 是否将订阅节点统一为 IPv4 优先（与“代理IPV6优先”同时开启时不生效）
+  代理IPV4优先: true, // 是否将订阅节点统一为 IPv4 优先（与“代理IPV6优先”同时开启时不生效）
   代理IPV6优先: false, // 是否将订阅节点统一为 IPv6 优先（与“代理IPV4优先”同时开启时不生效）
   链式代理: false, // 是否启用链式代理（自定义节点作为落地节点，经“链式中转”策略组中转）
 };
 
 // 定义前置规则
 const prefixRules = [
+  // 运营商手机组件上报app信息拦截
+  'DOMAIN,dm.wo.com.cn,REJECT',
+  'DOMAIN,fxltsbl.com,REJECT',
+  'DOMAIN,zzhc.vnet.cn,REJECT',
+  'DOMAIN,typdm.tydevice.com,REJECT',
+
+  // 个人域名
+  'DOMAIN-SUFFIX,zjj-cloud.cn,直连',
+  
   // 私有网络直连
   'RULE-SET,private,DIRECT',
   'RULE-SET,private_ip,DIRECT,no-resolve',
@@ -1589,9 +1598,9 @@ const commonDnsKeywords = [
 
 // 国内外 DNS 定义
 const chinaDns = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT'];
-const foreignDns = ['1.1.1.1#默认代理', 'https://dns.google/dns-query#默认代理'];
-const defaultDns = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://1.12.12.12/dns-query#DIRECT'];
-const proxyServerDns = ['114.114.114.114#DIRECT', 'tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
+const foreignDns = ['https://cloudflare-dns.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理'];
+const defaultDns = ['119.29.29.29#DIRECT', 'https://223.5.5.5/dns-query#DIRECT'];
+const proxyServerDns = ['tls://223.5.5.5#DIRECT', 'https://doh.pub/dns-query#DIRECT'];
 
 /**
  * 构建分流组域名规则集的 DNS 策略：将 foreignDns 的代理后缀替换为对应分流组，
@@ -2292,6 +2301,7 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
   const hosts = {
     'doh.pub': ['1.12.12.12', '120.53.53.53'],
     'dns.google': ['8.8.8.8', '8.8.4.4'],
+    'cloudflare-dns.com': ['1.1.1.1', '1.0.0.1'],
 
     // 解决谷歌商店无法下载的问题
     'services.googleapis.cn': 'services.googleapis.com',
