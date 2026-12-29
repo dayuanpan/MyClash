@@ -413,7 +413,7 @@ const tailscaleGroup = {
 };
 
 // 定义基础策略组
-const baseGroups = [
+const baseGroupConfigs = [
   {
     name: '手动选择',
     baseOption: selectBaseOption,
@@ -2623,7 +2623,8 @@ function main(config) {
     'dns-hijack': ['any:53', 'tcp://any:53'],
   };
 
-  const proxies = [...mappedProxies, ...customProxies, ...directProxyConfigs];
+  //总节点池加入tailscale,tailscaleGroup置顶策略组
+  const proxies = [...mappedProxies, ...customProxies, ...directProxyConfigs, ...tailscaleProxies];
   const proxyGroups = [
     globalGroup,
     tailscaleGroup,
